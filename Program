@@ -1,0 +1,107 @@
+import heapq
+from collections import deque
+
+class FlightReservationSystem:
+    def __init__(self):
+        # Graph: adjacency list {airport: [(neighbor, cost)]}
+        self.graph = {}
+        
+        self.bookings = {}
+
+    
+    def add_flight(self, src, dest, cost):
+        if src not in self.graph:
+            self.graph[src] = []
+        if dest not in self.graph:
+            self.graph[dest] = []
+        self.graph[src].append((dest, cost))
+
+    
+    def bfs_routes(self, start):
+        visited = set()
+        queue = deque([start])
+        routes = []
+
+        while queue:
+            airport = queue.popleft()
+            if airport not in visited:
+                visited.add(airport)
+                routes.append(airport)
+                for neighbor, _ in self.graph.get(airport, []):
+                    if neighbor not in visited:
+                        queue.append(neighbor)
+        return routes
+
+   
+    def shortest_path(self, start, end):
+        pq = [(0, start, [])]  # (cost, current_node, path)
+        visited = set()
+
+        while pq:
+            (cost, node, path) = heapq.heappop(pq)
+            if node in visited:
+                continue
+            path = path + [node]
+            visited.add(node)
+
+            if node == end:
+                return (cost, path)
+
+            for neighbor, weight in self.graph.get(node, []):
+                if neighbor not in visited:
+                    heapq.heappush(pq, (cost + weight, neighbor, path))
+
+        return (float("inf"), [])
+
+   
+    def book_ticket(self, booking_id, passenger, src, dest):
+        cost, path = self.shortest_path(src, dest)
+        if path:
+            self.bookings[booking_id] = {
+                "passenger": passenger,
+                "route": path,
+                "cost": cost
+            }
+            return f"Booking successful! Route: {path}, Cost: {cost}"
+        else:
+            return "No route available."
+
+   
+    def cancel_ticket(self, booking_id):
+        if booking_id in self.bookings:
+            del self.bookings[booking_id]
+            return "Booking cancelled."
+        return "Booking ID not found."
+
+    
+    def display_bookings(self):
+        if not self.bookings:
+            print("No active bookings.")
+            return
+        for bid, details in self.bookings.items():
+            print(f"ID: {bid}, Passenger: {details['passenger']}, Route: {details['route']}, Cost: {details['cost']}")
+
+
+system = FlightReservationSystem()
+
+
+system.add_flight("A", "B", 100)
+system.add_flight("A", "C", 300)
+system.add_flight("B", "C", 50)
+system.add_flight("B", "D", 200)
+system.add_flight("C", "D", 100)
+
+
+print("Routes from A:", system.bfs_routes("A"))
+
+
+print("Shortest path A -> D:", system.shortest_path("A", "D"))
+
+
+print(system.book_ticket(1, "Alice", "A", "D"))
+print(system.book_ticket(2, "Bob", "B", "D"))
+
+system.display_bookings()
+
+print(system.cancel_ticket(1))
+system.display_bookings()
